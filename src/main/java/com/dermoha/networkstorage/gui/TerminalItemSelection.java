@@ -19,10 +19,10 @@ final class TerminalItemSelection {
     private TerminalItemSelection() { }
 
     static Page select(Map<ItemStack, Integer> items, String filter, SortType sort, int requestedPage) {
-        String lowerCaseFilter = filter.toLowerCase(Locale.ROOT);
+        String lowerCaseFilter = filter.strip().toLowerCase(Locale.ROOT);
         List<Map.Entry<ItemStack, Integer>> selected = new ArrayList<>();
         for (Map.Entry<ItemStack, Integer> entry : items.entrySet()) {
-            if (filter.isEmpty() || matches(entry.getKey(), lowerCaseFilter)) {
+            if (lowerCaseFilter.isEmpty() || matches(entry.getKey(), lowerCaseFilter)) {
                 selected.add(Map.entry(entry.getKey(), entry.getValue()));
             }
         }

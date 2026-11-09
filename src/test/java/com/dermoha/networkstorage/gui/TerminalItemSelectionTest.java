@@ -125,6 +125,15 @@ class TerminalItemSelectionTest {
         assertEquals(items.size() * 3, reads.get());
     }
 
+    @Test
+    void ignoresAccidentalWhitespaceAroundSearch() {
+        ItemStack iron = item(Material.IRON_INGOT, null);
+        assertEquals(List.of(iron), keys(TerminalItemSelection.select(
+                Map.of(iron, 4), "  iron ingot  ", SortType.COUNT_ASC, 0)));
+        assertEquals(List.of(iron), keys(TerminalItemSelection.select(
+                Map.of(iron, 4), "   ", SortType.COUNT_ASC, 0)));
+    }
+
     private List<ItemStack> keys(TerminalItemSelection.Page page) {
         return page.items().stream().map(Map.Entry::getKey).toList();
     }
