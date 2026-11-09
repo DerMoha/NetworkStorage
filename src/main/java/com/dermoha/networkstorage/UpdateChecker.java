@@ -3,10 +3,8 @@ package com.dermoha.networkstorage;
 import com.dermoha.networkstorage.managers.ConfigManager;
 import com.dermoha.networkstorage.managers.LanguageManager;
 import com.dermoha.networkstorage.util.NetworkStorageConstants;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.dermoha.networkstorage.util.ModrinthVersions;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -16,13 +14,12 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.math.BigInteger;
 import java.util.function.Consumer;
 import java.util.concurrent.CompletableFuture;
 
 public class UpdateChecker implements AutoCloseable {
 
-    private static final String MODRINTH_API_URL = "https://api.modrinth.com/v2/project/MFLw2RTS/version";
+    private static final String MODRINTH_API_URL = "https://api.modrinth.com/v2/project/MFLw2RTS/version?include_changelog=false";
 
     private final NetworkStoragePlugin plugin;
     private final String userAgent;
@@ -190,26 +187,7 @@ public class UpdateChecker implements AutoCloseable {
             }
 
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-                JsonElement parsed = JsonParser.parseReader(reader);
-                if (!parsed.isJsonArray()) {
-                    return null;
-                }
-                JsonArray versions = parsed.getAsJsonArray();
-                if (versions.isEmpty()) {
-                    return null;
-                }
-                String best = null;
-                for (JsonElement element : versions) {
-                    JsonObject version = element.getAsJsonObject();
-                    if (!version.has("version_type") || !"release".equals(version.get("version_type").getAsString())) continue;
-                    if (version.has("game_versions") && !version.getAsJsonArray("game_versions").contains(
-                            new com.google.gson.JsonPrimitive(Bukkit.getMinecraftVersion()))) continue;
-                    JsonElement number = version.get("version_number");
-                    if (number == null || number.isJsonNull()) continue;
-                    String candidate = number.getAsString();
-                    if (best == null || isNewerVersion(candidate, best)) best = candidate;
-                }
-                return best;
+                return ModrinthVersions.latestRelease(JsonParser.parseReader(reader), Bukkit.getMinecraftVersion());
             }
         } finally {
             connection.disconnect();
@@ -231,29 +209,7 @@ public class UpdateChecker implements AutoCloseable {
 
     /** Numeric dotted versions, optional v prefix and SemVer prerelease/build suffixes. */
     static boolean isNewerVersion(String latest, String current) {
-        return compareVersions(latest, current) > 0;
-    }
-
-    private static int compareVersions(String first, String second) {
-        String[] a = first.replaceFirst("^[vV]", "").split("\\+", 2)[0].split("-", 2);
-        String[] b = second.replaceFirst("^[vV]", "").split("\\+", 2)[0].split("-", 2);
-        String[] x = a[0].split("\\.");
-        String[] y = b[0].split("\\.");
-        for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int comparison = new BigInteger(i < x.length ? x[i] : "0")
-                    .compareTo(new BigInteger(i < y.length ? y[i] : "0"));
-            if (comparison != 0) return comparison;
-        }
-        if (a.length != b.length) return a.length == 1 ? 1 : -1;
-        if (a.length == 1) return 0;
-        x = a[1].split("\\."); y = b[1].split("\\.");
-        for (int i = 0; i < Math.min(x.length, y.length); i++) {
-            boolean numericX = x[i].matches("[0-9]+"), numericY = y[i].matches("[0-9]+");
-            int comparison = numericX && numericY ? new BigInteger(x[i]).compareTo(new BigInteger(y[i]))
-                    : numericX != numericY ? (numericX ? -1 : 1) : x[i].compareTo(y[i]);
-            if (comparison != 0) return comparison;
-        }
-        return Integer.compare(x.length, y.length);
+        return ModrinthVersions.isNewer(latest, current);
     }
 
     public void notifyPlayer(Player player, String currentVer, String latestVer) {
