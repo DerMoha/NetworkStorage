@@ -27,8 +27,15 @@ final class TerminalItemSelection {
             }
         }
         switch (sort) {
-            case ALPHABETICAL -> selected.sort(Comparator.comparing(
-                    entry -> ItemUtils.getSortableName(entry.getKey()), String.CASE_INSENSITIVE_ORDER));
+            case ALPHABETICAL -> {
+                List<NamedEntry> named = new ArrayList<>(selected.size());
+                for (Map.Entry<ItemStack, Integer> entry : selected) {
+                    named.add(new NamedEntry(entry, ItemUtils.getSortableName(entry.getKey())));
+                }
+                named.sort(Comparator.comparing(NamedEntry::name, String.CASE_INSENSITIVE_ORDER));
+                selected.clear();
+                for (NamedEntry entry : named) selected.add(entry.item());
+            }
             case COUNT_DESC -> selected.sort(Map.Entry.comparingByValue(Comparator.reverseOrder()));
             case COUNT_ASC -> selected.sort(Map.Entry.comparingByValue());
         }
@@ -80,6 +87,8 @@ final class TerminalItemSelection {
         // Fallback check for formatted English name
         return ItemUtils.getItemDisplayName(item).toLowerCase(Locale.ROOT).contains(lowerCaseFilter);
     }
+
+    private record NamedEntry(Map.Entry<ItemStack, Integer> item, String name) { }
 
     record Page(List<Map.Entry<ItemStack, Integer>> items, int index, int totalPages) { }
 }

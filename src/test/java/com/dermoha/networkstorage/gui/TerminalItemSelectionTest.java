@@ -99,6 +99,32 @@ class TerminalItemSelectionTest {
         assertThrows(UnsupportedOperationException.class, () -> page.items().clear());
     }
 
+    @Test
+    void alphabeticalSortReadsMetadataOnlyOncePerItem() {
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        Map<ItemStack, Integer> items = new LinkedHashMap<>();
+        for (int i = 20; i > 0; i--) {
+            String name = "Item " + i;
+            ItemMeta meta = (ItemMeta) Proxy.newProxyInstance(ItemMeta.class.getClassLoader(), new Class<?>[]{ItemMeta.class},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "hasDisplayName" -> true;
+                        case "getDisplayName" -> name;
+                        case "hasEnchants" -> false;
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+            items.put(new ItemStack() {
+                @Override public Material getType() { return Material.STONE; }
+                @Override public boolean hasItemMeta() { return true; }
+                @Override public ItemMeta getItemMeta() { reads.incrementAndGet(); return meta; }
+                @Override public boolean equals(Object other) { return this == other; }
+                @Override public int hashCode() { return System.identityHashCode(this); }
+            }, 1);
+        }
+        TerminalItemSelection.select(items, "", SortType.ALPHABETICAL, 0);
+        // getItemDisplayName reads twice; getSortableName reads once more.
+        assertEquals(items.size() * 3, reads.get());
+    }
+
     private List<ItemStack> keys(TerminalItemSelection.Page page) {
         return page.items().stream().map(Map.Entry::getKey).toList();
     }
