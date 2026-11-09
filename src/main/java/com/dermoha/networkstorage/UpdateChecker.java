@@ -82,6 +82,9 @@ public class UpdateChecker implements AutoCloseable {
         inFlight = future;
         try {
             dispatch.accept(() -> {
+                synchronized (this) {
+                    if (closed || inFlight != future) return;
+                }
                 Result result;
                 try {
                     String fetched = fetcher.fetch();

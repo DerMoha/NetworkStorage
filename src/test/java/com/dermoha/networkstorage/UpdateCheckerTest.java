@@ -13,9 +13,35 @@ class UpdateCheckerTest {
         assertEquals(1, queue.size());
         checker.close();
         queue.getFirst().run();
+        assertEquals(0, fetches.get());
         assertEquals(UpdateChecker.Status.FAILURE, first.join().getStatus());
         assertNull(checker.getLastResult());
         assertFalse(checker.isUpdateAvailable());
+    }
+
+    @Test void retirementDuringFetchSuppressesTheLateResult() throws Exception {
+        var started = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var queue = new java.util.ArrayDeque<Runnable>();
+        UpdateChecker checker = new UpdateChecker("1", () -> {
+            started.countDown();
+            if (!release.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("timeout");
+            return "2";
+        }, queue::add);
+        var pending = checker.checkNow();
+        Thread worker = new Thread(queue.remove());
+        worker.start();
+        try {
+            assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS));
+            checker.close();
+        } finally {
+            release.countDown();
+            worker.join(5000);
+        }
+        assertFalse(worker.isAlive());
+        assertEquals(UpdateChecker.Status.FAILURE, pending.join().getStatus());
+        assertNull(checker.getLatestVersion());
+        assertFalse(checker.hasCompletedCheck());
     }
 
     @Test void failuresAreFailedOrStaleNeverLatest() {
