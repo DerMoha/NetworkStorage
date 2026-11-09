@@ -50,7 +50,7 @@ jobs:
           echo "jar_file=target/$ARTIFACT_ID-$VERSION.jar" >> "$GITHUB_OUTPUT"
 
       - name: Build with Maven
-        run: mvn -B package --file pom.xml -q
+        run: ./scripts/verify.sh
 
       - name: Create GitHub Release
         if: github.event.inputs.skip_github != 'true'
