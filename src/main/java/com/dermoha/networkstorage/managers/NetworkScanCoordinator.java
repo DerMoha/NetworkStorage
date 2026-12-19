@@ -26,6 +26,7 @@ final class NetworkScanCoordinator {
     private final ToIntFunction<Runnable> schedule;
     private final IntConsumer cancelTask;
     private final Logger logger;
+    private final BooleanSupplier logCompletedScans;
     private final NetworkContentScanner contentScanner;
     private final Map<Network, ScanJob> scanJobs = new IdentityHashMap<>();
     private final Map<Network, Object> attachedNetworks = new IdentityHashMap<>();
@@ -37,16 +38,24 @@ final class NetworkScanCoordinator {
     NetworkScanCoordinator(NetworkStoragePlugin plugin) {
         this(new NetworkContentScanner(), Bukkit::isPrimaryThread,
                 task -> plugin.getServer().getScheduler().runTask(plugin, task).getTaskId(),
-                id -> plugin.getServer().getScheduler().cancelTask(id), plugin.getLogger());
+                id -> plugin.getServer().getScheduler().cancelTask(id), plugin.getLogger(),
+                plugin.getConfigManager()::isScanCompletionLoggingEnabled);
     }
 
     NetworkScanCoordinator(NetworkContentScanner scanner, BooleanSupplier primaryThread,
                            ToIntFunction<Runnable> schedule, IntConsumer cancelTask, Logger logger) {
+        this(scanner, primaryThread, schedule, cancelTask, logger, () -> true);
+    }
+
+    NetworkScanCoordinator(NetworkContentScanner scanner, BooleanSupplier primaryThread,
+                           ToIntFunction<Runnable> schedule, IntConsumer cancelTask, Logger logger,
+                           BooleanSupplier logCompletedScans) {
         this.contentScanner = scanner;
         this.primaryThread = primaryThread;
         this.schedule = schedule;
         this.cancelTask = cancelTask;
         this.logger = logger;
+        this.logCompletedScans = logCompletedScans;
     }
 
     private void requirePrimaryThread() {
@@ -219,12 +228,14 @@ final class NetworkScanCoordinator {
                          NetworkContentScanner.ScanSession session,
                          NetworkScanResult result) {
         if (result.status() == NetworkScanStatus.COMPLETE) {
-            logger.info(String.format(Locale.ROOT,
-                    "%s scan: %,d registered locations, %,d containers found, %,d items",
-                    network.getName(),
-                    session.registeredLocations(),
-                    session.containersFound(),
-                    result.totalItems()));
+            if (logCompletedScans.getAsBoolean()) {
+                logger.info(String.format(Locale.ROOT,
+                        "%s scan: %,d registered locations, %,d containers found, %,d items",
+                        network.getName(),
+                        session.registeredLocations(),
+                        session.containersFound(),
+                        result.totalItems()));
+            }
             return;
         }
 

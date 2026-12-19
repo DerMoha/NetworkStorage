@@ -25,9 +25,10 @@ Use `/ns` or `/ns help` for the shared command help. `/storage`, `/network`, and
 ## How to Use
 
 1.  Use `/ns wand` to get a storage wand.
-2.  Right-click with the wand to create a new network.
-3.  Left-click on chests with the wand to add them to your network.
-4.  Place a terminal to access all your items in one place.
+2.  Right-click air with the wand to cycle its mode: **Add chest**, **Add sender chest**, **Add terminal**, **Remove**. The current mode shows in the action bar and the wand's lore.
+3.  Left-click a container to apply the current mode. Your network is created on first use.
+4.  Right-click a container with the wand to remove it from the network, whatever the mode.
+5.  Add a terminal, then right-click it to access all your items in one place.
 
 ---
 
@@ -51,7 +52,9 @@ Trust grants usage access through terminals, wireless terminals, and protected c
 
 ### Wireless Terminal Durability
 
-`wireless-terminal-durability` controls how many networks a newly issued wireless terminal can open. Set `wireless-terminal-break-on-zero: true` to remove the terminal after its final use. The first click at the final use warns without opening; a second click opens the final session, and the terminal is removed when that session closes, including after a search. The default is `false`.
+`wireless-terminal-durability` controls how many networks a newly issued wireless terminal can open. Set it to `-1` for unlimited uses; this also applies to existing terminals and ignores break-on-zero. Set `wireless-terminal-break-on-zero: true` to remove the terminal after its final use. The first click at the final use warns without opening; a second click opens the final session, and the terminal is removed when that session closes, including after a search. The default is `false`.
+
+`logging.scan-completions` logs a summary line each time a network scan completes. It defaults to `false` because busy networks with hoppers or sender chests rescan often. Incomplete-scan warnings are always logged.
 
 ### Safe inventory deposits
 

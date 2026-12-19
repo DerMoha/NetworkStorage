@@ -3,10 +3,10 @@ package com.dermoha.networkstorage.listeners;
 import com.dermoha.networkstorage.NetworkStoragePlugin;
 import com.dermoha.networkstorage.gui.TerminalGUI;
 import com.dermoha.networkstorage.gui.WirelessNetworkSelectGUI;
+import com.dermoha.networkstorage.managers.ConfigManager;
 import com.dermoha.networkstorage.managers.LanguageManager;
 import com.dermoha.networkstorage.storage.Network;
 import com.dermoha.networkstorage.util.ItemUtils;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -113,7 +113,7 @@ public class WirelessTerminalListener implements Listener {
 
         item = prepareDevice(player, hand, item);
         WirelessUseState useState = getUseState(item, lang);
-        if (useState.currentUses == 0) {
+        if (!useState.unlimited() && useState.currentUses == 0) {
             if (plugin.getConfigManager().isWirelessTerminalBreakOnZeroEnabled()) {
                 if (breakWirelessTerminal(player, hand, item)) {
                     player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
@@ -125,7 +125,7 @@ public class WirelessTerminalListener implements Listener {
         }
 
         boolean breaksOnZero = plugin.getConfigManager().isWirelessTerminalBreakOnZeroEnabled();
-        boolean isLastUse = useState.currentUses == 1;
+        boolean isLastUse = !useState.unlimited() && useState.currentUses == 1;
         if (isLastUse && breaksOnZero && !hasFinalUseConfirmation(player, hand, item)) {
             player.sendMessage(lang.getMessage("wireless_terminal.last_use"));
             return;
@@ -139,10 +139,12 @@ public class WirelessTerminalListener implements Listener {
 
         plugin.getNetworkManager().selectWirelessNetwork(player, network.getName());
 
-        setUseState(item, useState.currentUses - 1, useState.maxUses, lang);
-        if (isLastUse && breaksOnZero) {
-            clearFinalUseConfirmation(player);
-            plugin.getTerminalSessions().scheduleWirelessTerminalBreak(player, hand, item);
+        if (!useState.unlimited()) {
+            setUseState(item, useState.currentUses - 1, useState.maxUses, lang);
+            if (isLastUse && breaksOnZero) {
+                clearFinalUseConfirmation(player);
+                plugin.getTerminalSessions().scheduleWirelessTerminalBreak(player, hand, item);
+            }
         }
         player.playSound(player.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 1.0f, 1.0f);
     }
@@ -157,7 +159,7 @@ public class WirelessTerminalListener implements Listener {
         }
 
         WirelessUseState useState = getUseState(item, lang);
-        if (useState.currentUses != 1) {
+        if (useState.unlimited() || useState.currentUses != 1) {
             clearFinalUseConfirmation(player);
             return true;
         }
@@ -267,6 +269,11 @@ public class WirelessTerminalListener implements Listener {
             return new WirelessUseState(0, 0);
         }
 
+        if (plugin.getConfigManager().isWirelessTerminalDurabilityUnlimited()) {
+            applyUnlimitedLore(item, lang);
+            return new WirelessUseState(0, 0, true);
+        }
+
         PersistentDataContainer data = meta.getPersistentDataContainer();
         Integer storedCurrentUses = data.get(getWirelessTerminalUsesKey(plugin), PersistentDataType.INTEGER);
         Integer storedMaxUses = data.get(getWirelessTerminalMaxUsesKey(plugin), PersistentDataType.INTEGER);
@@ -357,7 +364,35 @@ public class WirelessTerminalListener implements Listener {
         return false;
     }
 
-    private record WirelessUseState(int currentUses, int maxUses) {
+    private void applyUnlimitedLore(ItemStack item, LanguageManager lang) {
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return;
+        }
+
+        String unlimitedLine = lang.getMessage("wireless_terminal.lore.unlimited");
+        List<String> lore = meta.getLore() == null ? new ArrayList<>() : new ArrayList<>(meta.getLore());
+        for (int i = 0; i < lore.size(); i++) {
+            if (lore.get(i).equals(unlimitedLine)) {
+                return;
+            }
+            if (USES_PATTERN.matcher(lore.get(i)).find()) {
+                lore.set(i, unlimitedLine);
+                meta.setLore(lore);
+                item.setItemMeta(meta);
+                return;
+            }
+        }
+
+        lore.add(unlimitedLine);
+        meta.setLore(lore);
+        item.setItemMeta(meta);
+    }
+
+    private record WirelessUseState(int currentUses, int maxUses, boolean unlimited) {
+        private WirelessUseState(int currentUses, int maxUses) {
+            this(currentUses, maxUses, false);
+        }
     }
 
     private record FinalUseConfirmation(EquipmentSlot hand, ItemStack item, long expiresAtMillis) {
@@ -366,6 +401,7 @@ public class WirelessTerminalListener implements Listener {
     public static ItemStack createWirelessTerminal(NetworkStoragePlugin plugin) {
         LanguageManager lang = plugin.getLanguageManager();
         int durability = plugin.getConfigManager().getWirelessTerminalDurability();
+        boolean unlimited = durability == ConfigManager.UNLIMITED_WIRELESS_TERMINAL_DURABILITY;
 
         ItemStack terminal = new ItemStack(plugin.getConfigManager().getWirelessTerminalMaterial());
         ItemMeta meta = terminal.getItemMeta();
@@ -376,12 +412,16 @@ public class WirelessTerminalListener implements Listener {
             List<String> lore = new ArrayList<>();
             lore.add(lang.getMessage("wireless_terminal.lore1"));
             lore.add(lang.getMessage("wireless_terminal.lore2"));
-            lore.add(String.format(lang.getMessage("wireless_terminal.lore.durability"), durability, durability));
+            lore.add(unlimited
+                    ? lang.getMessage("wireless_terminal.lore.unlimited")
+                    : String.format(lang.getMessage("wireless_terminal.lore.durability"), durability, durability));
             meta.setLore(lore);
             ItemUtils.applyCustomModelData(meta, plugin.getConfigManager().getWirelessTerminalCustomModelData());
             meta.getPersistentDataContainer().set(getWirelessTerminalKey(plugin), PersistentDataType.BYTE, (byte) 1);
-            meta.getPersistentDataContainer().set(getWirelessTerminalUsesKey(plugin), PersistentDataType.INTEGER, durability);
-            meta.getPersistentDataContainer().set(getWirelessTerminalMaxUsesKey(plugin), PersistentDataType.INTEGER, durability);
+            if (!unlimited) {
+                meta.getPersistentDataContainer().set(getWirelessTerminalUsesKey(plugin), PersistentDataType.INTEGER, durability);
+                meta.getPersistentDataContainer().set(getWirelessTerminalMaxUsesKey(plugin), PersistentDataType.INTEGER, durability);
+            }
             terminal.setItemMeta(meta);
         }
         return terminal;

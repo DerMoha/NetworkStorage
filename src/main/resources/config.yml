@@ -32,16 +32,22 @@ enable-trust-system: true
 # Prevent players from directly opening tracked storage/sender chests unless they can access
 # that network. Protection plugins still run first and can deny interaction independently.
 protect-network-containers: true
-enable-hopper-integration: true
 enable-comparator-output: true
+
+# Log a summary line every time a full network scan completes. Incomplete scans
+# always log warnings so failed scans stay visible. Busy networks can rescan
+# often because hopper and sender-chest transfers invalidate the cached scan.
+logging:
+  scan-completions: false
 
 # Item materials used for plugin tools. Must be valid Bukkit Material names.
 wand-material: BLAZE_ROD
 wireless-terminal-material: RECOVERY_COMPASS
 
-# Number of networks a newly issued wireless terminal can open. If break-on-zero
-# is enabled, the first click at the final use warns without opening. A second
-# click opens the final session, and the terminal is removed when that session closes.
+# Number of networks a newly issued wireless terminal can open. Set to -1 for
+# unlimited uses. If break-on-zero is enabled, the first click at the final use
+# warns without opening. A second click opens the final session, and the terminal
+# is removed when that session closes.
 wireless-terminal-durability: 100
 wireless-terminal-break-on-zero: false
 

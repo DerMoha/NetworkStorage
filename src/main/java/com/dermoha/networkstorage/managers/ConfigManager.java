@@ -11,6 +11,8 @@ import org.bukkit.configuration.file.FileConfiguration;
 
 public class ConfigManager implements NetworkAccessRules {
 
+    public static final int UNLIMITED_WIRELESS_TERMINAL_DURABILITY = -1;
+
     private final NetworkStoragePlugin plugin;
     private FileConfiguration config;
 
@@ -42,8 +44,8 @@ public class ConfigManager implements NetworkAccessRules {
         config.addDefault("enable-permissions", true);
         config.addDefault("enable-trust-system", true);
         config.addDefault("protect-network-containers", true);
-        config.addDefault("enable-hopper-integration", true);
         config.addDefault("enable-comparator-output", true);
+        config.addDefault("logging.scan-completions", false);
         config.addDefault("language", "en");
         config.addDefault("default-sort", "ALPHABETICAL");
         config.addDefault("wireless-terminal-durability", 100);
@@ -103,7 +105,23 @@ public class ConfigManager implements NetworkAccessRules {
     }
 
     public int getWirelessTerminalDurability() {
-        return getClampedInt("wireless-terminal-durability", 100, 1, 1_000_000);
+        int configured = config.getInt("wireless-terminal-durability", 100);
+        int normalized = normalizeWirelessTerminalDurability(configured);
+        if (configured != normalized) {
+            plugin.getLogger().warning("Config value 'wireless-terminal-durability' must be -1 or between 1 and 1,000,000; using " + normalized + ".");
+        }
+        return normalized;
+    }
+
+    public boolean isWirelessTerminalDurabilityUnlimited() {
+        return getWirelessTerminalDurability() == UNLIMITED_WIRELESS_TERMINAL_DURABILITY;
+    }
+
+    static int normalizeWirelessTerminalDurability(int configured) {
+        if (configured == UNLIMITED_WIRELESS_TERMINAL_DURABILITY) {
+            return UNLIMITED_WIRELESS_TERMINAL_DURABILITY;
+        }
+        return Math.max(1, Math.min(1_000_000, configured));
     }
 
     public boolean isWirelessTerminalBreakOnZeroEnabled() {
@@ -167,12 +185,12 @@ public class ConfigManager implements NetworkAccessRules {
         return config.getBoolean("protect-network-containers");
     }
 
-    public boolean isHopperIntegrationEnabled() {
-        return config.getBoolean("enable-hopper-integration");
-    }
-
     public boolean isComparatorOutputEnabled() {
         return config.getBoolean("enable-comparator-output");
+    }
+
+    public boolean isScanCompletionLoggingEnabled() {
+        return config.getBoolean("logging.scan-completions", false);
     }
 
     public int getAutoSaveInterval() {

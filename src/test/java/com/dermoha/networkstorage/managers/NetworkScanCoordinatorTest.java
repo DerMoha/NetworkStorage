@@ -171,6 +171,33 @@ class NetworkScanCoordinatorTest {
         assertTrue(tasks.isEmpty());
     }
 
+    @Test
+    void completedScanLogsOnlyWhenEnabled() {
+        AtomicBoolean enabled = new AtomicBoolean(false);
+        List<String> logged = new ArrayList<>();
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord record) { logged.add(record.getMessage()); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        });
+        NetworkScanCoordinator quiet = new NetworkScanCoordinator(
+                new NetworkContentScanner(primaryThread::get), primaryThread::get,
+                task -> { tasks.put(++nextId, task); return nextId; }, tasks::remove,
+                logger, enabled::get);
+
+        quiet.getNetworkScan(network, false, null);
+        tick();
+        assertTrue(logged.isEmpty());
+
+        enabled.set(true);
+        quiet.getNetworkScan(network, true, null);
+        tick();
+        assertEquals(1, logged.size());
+        assertTrue(logged.getFirst().startsWith("Test scan:"));
+    }
+
     private void tick() {
         int id = tasks.keySet().iterator().next();
         tasks.remove(id).run();

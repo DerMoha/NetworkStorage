@@ -3,7 +3,6 @@ package com.dermoha.networkstorage;
 import com.dermoha.networkstorage.commands.NetworkCommand;
 import com.dermoha.networkstorage.commands.StorageCommand;
 import com.dermoha.networkstorage.listeners.ComparatorOutputListener;
-import com.dermoha.networkstorage.listeners.HopperIntegrationListener;
 import com.dermoha.networkstorage.listeners.InventoryInteractionListener;
 import com.dermoha.networkstorage.listeners.NetworkContainerListener;
 import com.dermoha.networkstorage.listeners.StorageToolInteractionListener;
@@ -60,7 +59,6 @@ public class NetworkStoragePlugin extends JavaPlugin {
     private StorageCommand storageCommand;
     private NetworkCommand networkCommand;
     private com.dermoha.networkstorage.api.NetworkStorageService apiService;
-    private HopperIntegrationListener hopperIntegrationListener;
     private ComparatorOutputListener comparatorOutputListener;
     private com.dermoha.networkstorage.integrations.PlaceholderAPIHook placeholderAPIHook;
     private com.dermoha.networkstorage.UpdateChecker updateChecker;
@@ -222,7 +220,6 @@ public class NetworkStoragePlugin extends JavaPlugin {
         metrics.addCustomChart(new SingleLineChart("trusted_players_total", () -> sumN(n -> n.getTrustedPlayers().size())));
         metrics.addCustomChart(new SimplePie("permissions_enabled", () -> configManager.isPermissionsEnabled() ? "true" : "false"));
         metrics.addCustomChart(new SimplePie("trust_system_enabled", () -> configManager.isTrustSystemEnabled() ? "true" : "false"));
-        metrics.addCustomChart(new SimplePie("hopper_integration_enabled", () -> configManager.isHopperIntegrationEnabled() ? "true" : "false"));
         metrics.addCustomChart(new SimplePie("update_status", () -> updateChecker.getStatus()));
     }
 
@@ -308,7 +305,6 @@ public class NetworkStoragePlugin extends JavaPlugin {
         storageToolInteractionListener = new StorageToolInteractionListener(this);
         wandListener = new WandListener(this);
         wirelessTerminalListener = new WirelessTerminalListener(this);
-        hopperIntegrationListener = new HopperIntegrationListener(this);
         comparatorOutputListener = new ComparatorOutputListener(this);
         updateJoinListener = new UpdateJoinListener(this, updateChecker);
 
@@ -318,7 +314,6 @@ public class NetworkStoragePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(inventoryInteractionListener, this);
         getServer().getPluginManager().registerEvents(wandListener, this);
         getServer().getPluginManager().registerEvents(wirelessTerminalListener, this);
-        getServer().getPluginManager().registerEvents(hopperIntegrationListener, this);
         getServer().getPluginManager().registerEvents(comparatorOutputListener, this);
         getServer().getPluginManager().registerEvents(updateJoinListener, this);
     }
@@ -398,10 +393,6 @@ public class NetworkStoragePlugin extends JavaPlugin {
         if (wirelessTerminalListener != null) {
             HandlerList.unregisterAll(wirelessTerminalListener);
             wirelessTerminalListener = null;
-        }
-        if (hopperIntegrationListener != null) {
-            HandlerList.unregisterAll(hopperIntegrationListener);
-            hopperIntegrationListener = null;
         }
         if (comparatorOutputListener != null) {
             HandlerList.unregisterAll(comparatorOutputListener);

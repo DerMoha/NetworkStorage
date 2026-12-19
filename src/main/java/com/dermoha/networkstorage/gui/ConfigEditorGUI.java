@@ -21,11 +21,11 @@ public class ConfigEditorGUI implements PluginInventory {
     private final ConfigManager configManager;
     private final Inventory inventory;
 
-    private static final int SLOT_HOPS = 10;
-    private static final int SLOT_COMPARATOR = 11;
-    private static final int SLOT_TRUST = 12;
-    private static final int SLOT_PROTECT = 13;
-    private static final int SLOT_WIRELESS = 14;
+    private static final int SLOT_COMPARATOR = 10;
+    private static final int SLOT_TRUST = 11;
+    private static final int SLOT_PROTECT = 12;
+    private static final int SLOT_WIRELESS = 13;
+    private static final int SLOT_SCAN_LOGS = 14;
     private static final int SLOT_AUTO_SAVE = 15;
     private static final int SLOT_SENDER_INTERVAL = 16;
     private static final int SLOT_MAX_CHESTS = 19;
@@ -47,11 +47,11 @@ public class ConfigEditorGUI implements PluginInventory {
     }
 
     private void registerActions() {
-        toggleActions.put(SLOT_HOPS, () -> toggle("enable-hopper-integration"));
         toggleActions.put(SLOT_COMPARATOR, () -> toggle("enable-comparator-output"));
         toggleActions.put(SLOT_TRUST, () -> toggle("enable-trust-system"));
         toggleActions.put(SLOT_PROTECT, () -> toggle("protect-network-containers"));
         toggleActions.put(SLOT_WIRELESS, () -> toggle("enable-permissions"));
+        toggleActions.put(SLOT_SCAN_LOGS, () -> toggle("logging.scan-completions"));
 
         intAdjustActions.put(SLOT_MAX_CHESTS, delta -> adjustClamped("max-chests-per-network", delta, 1, 10_000));
         intAdjustActions.put(SLOT_MAX_TERMINALS, delta -> adjustClamped("max-terminals-per-network", delta, 1, 10_000));
@@ -112,11 +112,11 @@ public class ConfigEditorGUI implements PluginInventory {
 
     private void refresh() {
         inventory.clear();
-        placeToggle(SLOT_HOPS, Material.HOPPER, "Hopper Integration", "enable-hopper-integration");
         placeToggle(SLOT_COMPARATOR, Material.COMPARATOR, "Comparator Output", "enable-comparator-output");
         placeToggle(SLOT_TRUST, Material.PLAYER_HEAD, "Trust System", "enable-trust-system");
         placeToggle(SLOT_PROTECT, Material.SHIELD, "Container Protection", "protect-network-containers");
         placeToggle(SLOT_WIRELESS, Material.REDSTONE_TORCH, "Permissions", "enable-permissions");
+        placeToggle(SLOT_SCAN_LOGS, Material.WRITABLE_BOOK, "Scan Completion Logs", "logging.scan-completions");
 
         placeInt(SLOT_MAX_CHESTS, Material.CHEST, "Max Chests");
         placeInt(SLOT_MAX_TERMINALS, Material.ENDER_CHEST, "Max Terminals");
