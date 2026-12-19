@@ -92,6 +92,6 @@ Use JDK 25 (see `.java-version`) and Maven 3.9 or newer. The API baseline is Pap
 ./scripts/verify.sh
 ```
 
-This performs a clean Maven build, all tests, a real SQLite connection using the shaded JAR, and a whitespace check. The plugin JAR is `target/NetworkStorage-1.5.0.jar`. The smoke check exits unsuccessfully if the JDBC driver or its native library fails to load.
+This performs a clean Maven build, all tests, a real SQLite connection using the shaded JAR, and a whitespace check. The plugin JAR is `target/NetworkStorage-1.6.0.jar`. The smoke check exits unsuccessfully if the JDBC driver or its native library fails to load.
 
 Alphabetical terminal refreshes compute each item's sort name once. Searches ignore leading/trailing whitespace. Update checks select the highest compatible stable Paper/Bukkit release, skip malformed metadata, and omit changelogs from the API response. A failed lookup reports `failed` or `stale`, never `latest`.
