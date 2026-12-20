@@ -33,12 +33,19 @@ public class WandListener implements Listener {
         this.lang = plugin.getLanguageManager();
     }
 
-    @EventHandler(ignoreCancelled = true)
+    // Not ignoreCancelled: Bukkit builds air clicks with no clicked block, so
+    // PlayerInteractEvent#isCancelled() is already true for them and an
+    // ignoreCancelled handler would never see RIGHT_CLICK_AIR (mode cycling).
+    @EventHandler
     public void onPlayerInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
 
         if (!isStorageWand(item, plugin)) {
+            return;
+        }
+
+        if (isIgnoredCancelledInteract(event.getAction(), event.isCancelled())) {
             return;
         }
 
@@ -88,6 +95,14 @@ public class WandListener implements Listener {
             case ADD_TERMINAL -> handleAddTerminal(player, clickedBlock);
             case REMOVE -> throw new IllegalStateException("Remove mode must be handled before the add-mode switch");
         }
+    }
+
+    /**
+     * Block clicks cancelled by protection plugins must be ignored, but air
+     * clicks are always reported as cancelled by Bukkit and must still be handled.
+     */
+    static boolean isIgnoredCancelledInteract(Action action, boolean cancelled) {
+        return cancelled && action != Action.RIGHT_CLICK_AIR && action != Action.LEFT_CLICK_AIR;
     }
 
     private void cycleWandMode(Player player, EquipmentSlot hand, ItemStack item) {
